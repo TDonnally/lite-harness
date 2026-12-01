@@ -17,7 +17,7 @@ export class LiteHarness {
     tools: Map<string, ToolDefinition>;
     constructor(
         tools: Map<string, ToolDefinition>
-    ){  
+    ) {
         this.tools = tools;
         this.router = new ModelRouter();
 
@@ -27,30 +27,56 @@ export class LiteHarness {
     }
     /**
      *  entrypoint function for harness
-     *  */ 
-    async startAgentLoop(provider: string, request: ModelRequest): Promise<ModelResponse>{
+     *  */
+    async startAgentLoop(provider: string, request: ModelRequest): Promise<ModelResponse> {
+        request = {
+            ...request,
+            messages: [...request.messages]
+        }
         while (true) {
             const plan = await this.planNextStep(provider, request);
-            
+
             if (plan.content.type === "tool_call") {
-                await this.requestToolcalls(plan.content.output); 
+                const toolResults = await this.requestToolcalls(plan.content.output);
+                for (const result of toolResults) {
+                    if (result.status === "fulfilled") {
+                        request.messages.push({
+                            role: "user",
+                            content: result.value
+                        });
+                    } else {
+                        request.messages.push({
+                            role: "user",
+                            content: `Tool execution failed: ${result.reason}`
+                        });
+                    }
+                }
+
             } else if (plan.content.type === "response") {
                 return plan;
             }
         }
 
     }
-    async planNextStep(provider: string, request: ModelRequest): Promise<ModelResponse>{
+    async planNextStep(provider: string, request: ModelRequest): Promise<ModelResponse> {
         return this.router.generate(provider, request);
     }
-    async requestToolcalls(toolCalls:Array<string>): Promise<PromiseSettledResult<"string">[]>{
-        const promises = toolCalls
-            .map((toolCall) => this.tools.get(toolCall))
-            .filter((tool): tool is ToolDefinition => tool !== undefined)
-            .map((tool) => tool.execute(tool.parameters)); 
+    async requestToolcalls(toolCalls: string[]): Promise<PromiseSettledResult<string>[]> {
+        const promises: Promise<string>[] = [];
 
-        const results = await Promise.allSettled(promises);
+        for (const toolCall of toolCalls) {
+            const tool = this.tools.get(toolCall);
 
-        return results
+            if (!tool) {
+                promises.push(
+                    Promise.reject(new Error(`Unknown tool: ${toolCall}`))
+                );
+                continue;
+            }
+
+            promises.push(tool.execute(tool.parameters));
+        }
+
+        return Promise.allSettled(promises);
     }
 }

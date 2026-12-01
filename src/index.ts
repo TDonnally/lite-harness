@@ -1,1 +1,1 @@
-export { LiteHarness } from "./lite_harness/lite_harness.js";
+export { LiteHarness, ToolDefinition } from "./lite_harness/lite_harness.js";

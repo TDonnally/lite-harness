@@ -9,7 +9,7 @@ export interface ToolDefinition {
     parameters: Record<string, unknown>;
     execute: (
         args: Record<string, unknown>
-    ) => Promise<"string">;
+    ) => Promise<string>;
 }
 
 export class LiteHarness {

@@ -5,7 +5,7 @@ export type ModelMessage = {
 export type ModelRequest = {
     model: string,
     messages: Array<ModelMessage>,
-    system: "string",
+    system: string,
     maxTokens?: number,
 }
 

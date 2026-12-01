@@ -21,8 +21,14 @@ export class LiteHarness {
         this.tools = tools;
         this.router = new ModelRouter();
 
-        this.router.register("anthropic", new AnthropicAdapter());
-        this.router.register("openai", new OpenAIAdapter());
+        if (process.env.ANTHROPIC_API_KEY) {
+            this.router.register("anthropic", new AnthropicAdapter());
+        }
+
+        if (process.env.OPENAI_API_KEY) {
+            this.router.register("openai", new OpenAIAdapter());
+        }
+
         this.router.register("ollama", new OllamaAdapter());
     }
     /**

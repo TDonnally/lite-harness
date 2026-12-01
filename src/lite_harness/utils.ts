@@ -1,0 +1,30 @@
+import { type LiteHarness } from "./lite_harness.js";
+
+export function addToolstoSystemPrompt(system:string, harness: LiteHarness): string {
+        const tools = Array.from(harness.tools.entries()).map(
+            ([name, tool]) => ({
+                name,
+                description: tool.description,
+                parameters: tool.parameters
+            })
+        );
+
+        return `
+            ${system}
+
+            ## Available Tools
+
+            ${JSON.stringify(tools, null, 2)}
+
+            ## Instructions
+
+            - Use tools when necessary to fulfill the user's request.
+            - Only invoke tools listed in Available Tools.
+            - To invoke tools, return type "tool_call" with an array
+            of tool names in output.
+            - Multiple independent tools may be invoked simultaneously.
+            - Tool results will be provided in subsequent messages.
+            - Once you have sufficient information, return type "response".
+            - Do not repeatedly invoke tools unless necessary.
+            `.trim();
+    }

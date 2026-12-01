@@ -3,6 +3,7 @@ import { OpenAIAdapter } from "../lib/models/adapters/openai.js";
 import { OllamaAdapter } from "../lib/models/adapters/ollama.js";
 import { ModelRouter } from "../lib/router.js";
 import { ModelRequest, ModelResponse } from "../lib/models/model_interface.js";
+import { addToolstoSystemPrompt } from "./utils.js";
 
 export interface ToolDefinition {
     description: string;
@@ -15,6 +16,7 @@ export interface ToolDefinition {
 export class LiteHarness {
     router: ModelRouter;
     tools: Map<string, ToolDefinition>;
+    systemPrompt: string; 
     constructor(
         tools: Map<string, ToolDefinition>
     ) {
@@ -30,6 +32,7 @@ export class LiteHarness {
         }
 
         this.router.register("ollama", new OllamaAdapter());
+        this.systemPrompt = addToolstoSystemPrompt("", this);
     }
     /**
      *  entrypoint function for harness
@@ -37,25 +40,30 @@ export class LiteHarness {
     async startAgentLoop(provider: string, request: ModelRequest): Promise<ModelResponse> {
         request = {
             ...request,
+            system: this.systemPrompt,
             messages: [...request.messages]
         }
         while (true) {
             const plan = await this.planNextStep(provider, request);
 
             if (plan.content.type === "tool_call") {
+                request.messages.push({
+                    role: "assistant",
+                    content: JSON.stringify(plan.content)
+                });
                 const toolResults = await this.requestToolcalls(plan.content.output);
-                for (const result of toolResults) {
-                    if (result.status === "fulfilled") {
-                        request.messages.push({
-                            role: "user",
-                            content: result.value
-                        });
-                    } else {
-                        request.messages.push({
-                            role: "user",
-                            content: `Tool execution failed: ${result.reason}`
-                        });
-                    }
+                for (const [index, result] of toolResults.entries()) {
+                    request.messages.push({
+                        role: "user",
+                        content: JSON.stringify({
+                            type: "tool_result",
+                            tool: plan.content.output[index],
+                            status: result.status,
+                            output: result.status === "fulfilled"
+                                ? result.value
+                                : String(result.reason)
+                        })
+                    });
                 }
 
             } else if (plan.content.type === "response") {
@@ -84,5 +92,5 @@ export class LiteHarness {
         }
 
         return Promise.allSettled(promises);
-    }
+    }    
 }

@@ -5,8 +5,17 @@ import { ModelRouter } from "../lib/router.js";
 import { ModelRequest, ModelResponse, ToolCall } from "../lib/models/model_interface.js";
 import { addToolstoSystemPrompt } from "./utils.js";
 
+export type ToolParameterTypes = "string" | "number" | "integer" | "boolean" | "null" | "array" | "object";
+
+export type ToolParameter = {
+    name: string; 
+    type: ToolParameterTypes;
+    required?: boolean;
+}
+
 export interface ToolDefinition {
     description: string;
+    parameters?: ToolParameter;
     execute: (
         args: Record<string, unknown>
     ) => Promise<string>;

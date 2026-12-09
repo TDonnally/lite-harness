@@ -5,7 +5,6 @@ export function addToolstoSystemPrompt(system:string, harness: LiteHarness): str
             ([name, tool]) => ({
                 name,
                 description: tool.description,
-                parameters: tool.parameters
             })
         );
 
@@ -21,7 +20,8 @@ export function addToolstoSystemPrompt(system:string, harness: LiteHarness): str
             - Use tools when necessary to fulfill the user's request.
             - Only invoke tools listed in Available Tools.
             - To invoke tools, return type "tool_call" with an array
-            of tool names in output.
+            of objects in output, each with a "tool" name and an "arguments"
+            object containing the arguments for that tool.
             - Multiple independent tools may be invoked simultaneously.
             - Tool results will be provided in subsequent messages.
             - Once you have sufficient information, return type "response".

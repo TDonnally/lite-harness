@@ -2,12 +2,11 @@ import { AnthropicAdapter } from "../lib/models/adapters/anthropic.js";
 import { OpenAIAdapter } from "../lib/models/adapters/openai.js";
 import { OllamaAdapter } from "../lib/models/adapters/ollama.js";
 import { ModelRouter } from "../lib/router.js";
-import { ModelRequest, ModelResponse } from "../lib/models/model_interface.js";
+import { ModelRequest, ModelResponse, ToolCall } from "../lib/models/model_interface.js";
 import { addToolstoSystemPrompt } from "./utils.js";
 
 export interface ToolDefinition {
     description: string;
-    parameters: Record<string, unknown>;
     execute: (
         args: Record<string, unknown>
     ) => Promise<string>;
@@ -57,7 +56,7 @@ export class LiteHarness {
                         role: "user",
                         content: JSON.stringify({
                             type: "tool_result",
-                            tool: plan.content.output[index],
+                            tool: plan.content.output[index].tool,
                             status: result.status,
                             output: result.status === "fulfilled"
                                 ? result.value
@@ -72,23 +71,23 @@ export class LiteHarness {
         }
 
     }
-    async planNextStep(provider: string, request: ModelRequest): Promise<ModelResponse> {
+    private async planNextStep(provider: string, request: ModelRequest): Promise<ModelResponse> {
         return this.router.generate(provider, request);
     }
-    async requestToolcalls(toolCalls: string[]): Promise<PromiseSettledResult<string>[]> {
+    private async requestToolcalls(toolCalls: ToolCall[]): Promise<PromiseSettledResult<string>[]> {
         const promises: Promise<string>[] = [];
 
         for (const toolCall of toolCalls) {
-            const tool = this.tools.get(toolCall);
+            const tool = this.tools.get(toolCall.tool);
 
             if (!tool) {
                 promises.push(
-                    Promise.reject(new Error(`Unknown tool: ${toolCall}`))
+                    Promise.reject(new Error(`Unknown tool: ${toolCall.tool}`))
                 );
                 continue;
             }
 
-            promises.push(tool.execute(tool.parameters));
+            promises.push(tool.execute(toolCall.arguments));
         }
 
         return Promise.allSettled(promises);

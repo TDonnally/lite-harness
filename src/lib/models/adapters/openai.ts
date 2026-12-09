@@ -25,7 +25,7 @@ export class OpenAIAdapter implements ModelProvider {
                     type: "json_schema",
                     name: "model_response",
                     schema: modelResponseSchema,
-                    strict: true
+                    strict: false
                 }
             }
         });

@@ -20,18 +20,36 @@ export const modelResponseSchema = {
         output: {
             type: "array",
             items: {
-                type: "string"
+                anyOf: [
+                    { type: "string" },
+                    {
+                        type: "object",
+                        properties: {
+                            tool: { type: "string" },
+                            arguments: {
+                                type: "object",
+                                additionalProperties: true
+                            }
+                        },
+                        required: ["tool", "arguments"],
+                        additionalProperties: false
+                    }
+                ]
             },
-            description: "The response message or tool call payload."
+            description: "Response strings or tool calls with named JSON arguments."
         }
     },
     required: ["type", "output"],
     additionalProperties: false
 };
-export interface StructuredResponse {
-    type: "response" | "tool_call";
-    output: string[];
+export interface ToolCall {
+    tool: string;
+    arguments: Record<string, unknown>;
 }
+
+export type StructuredResponse =
+    | { type: "response"; output: string[] }
+    | { type: "tool_call"; output: ToolCall[] };
 
 export type ModelResponse = {
     content: StructuredResponse,

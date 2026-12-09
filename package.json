@@ -1,7 +1,7 @@
 {
   "name": "lite-harness",
   "version": "1.0.0",
-  "description": "A lightweight, provider-agnostic LLM harness.",
+  "description": "A lightweight agent harness. Supports Anthropic, OpenAI and Ollama.",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
